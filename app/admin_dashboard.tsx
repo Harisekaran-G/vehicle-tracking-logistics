@@ -41,6 +41,7 @@ export default function AdminDashboardScreen() {
   const [insideCount, setInsideCount] = useState(0);
   const [delayedCount, setDelayedCount] = useState(0);
   const [completedCount, setCompletedCount] = useState(0);
+  const [hasPermissionError, setHasPermissionError] = useState(false);
 
   useEffect(() => {
     const vehiclesRef = ref(database, 'vehicles');
@@ -57,6 +58,9 @@ export default function AdminDashboardScreen() {
         setInsideCount(vals.filter(v => ['Arrived at Factory', 'Loading', 'Unloading'].includes(v.status)).length);
         setDelayedCount(vals.filter(v => (v.waitingTime || 0) > 10).length);
       }
+    }, (err) => {
+      console.warn("Firebase vehicles read error:", err.message);
+      setHasPermissionError(true);
     });
 
     const unsubscribeLogs = onValue(logsRef, (snapshot) => {
@@ -67,6 +71,9 @@ export default function AdminDashboardScreen() {
         setCompletedCount(logsArray.filter(l => l.type === 'departure').length);
         setTaskLogs(logsArray.slice(0, 5));
       }
+    }, (err) => {
+      console.warn("Firebase logs read error:", err.message);
+      setHasPermissionError(true);
     });
 
     const unsubscribeAlerts = onValue(alertsRef, (snapshot) => {
@@ -77,6 +84,9 @@ export default function AdminDashboardScreen() {
         // Show up to 5 alerts
         setAlerts(alertsArray.slice(0, 5));
       }
+    }, (err) => {
+      console.warn("Firebase alerts read error:", err.message);
+      setHasPermissionError(true);
     });
 
     return () => {
@@ -90,6 +100,14 @@ export default function AdminDashboardScreen() {
     <View style={styles.container}>
       <Header title="Fleet Dashboard" />
       <ScrollView contentContainerStyle={styles.content}>
+        {hasPermissionError && (
+          <View style={styles.errorBanner}>
+            <Text style={styles.errorBannerTitle}>⚠️ Firebase Permission Denied</Text>
+            <Text style={styles.errorBannerText}>
+              Realtime Database rules are blocking read/write access. Update your rules in Firebase Console to: {`\n`}{`{".read": true, ".write": true}`}
+            </Text>
+          </View>
+        )}
         <View style={styles.grid}>
           <View style={[styles.card, { width: '48%' }]}>
             <Text style={styles.cardTitle}>Active Vehicles</Text>
@@ -361,5 +379,24 @@ const styles = StyleSheet.create({
   },
   delayLogBg: {
     backgroundColor: '#fff0f0',
+  },
+  errorBanner: {
+    backgroundColor: '#fff3cd',
+    borderColor: '#ffeeba',
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 20,
+  },
+  errorBannerTitle: {
+    color: '#856404',
+    fontWeight: 'bold',
+    fontSize: 15,
+    marginBottom: 4,
+  },
+  errorBannerText: {
+    color: '#664d03',
+    fontSize: 13,
+    lineHeight: 18,
   },
 });

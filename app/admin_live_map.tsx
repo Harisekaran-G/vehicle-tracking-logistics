@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, StyleSheet, Text, TouchableOpacity } from 'react-native';
-import MapView, { Marker, Callout } from 'react-native-maps';
+import MapView, { Marker, Callout } from '../components/UniversalMap';
 import { useRouter } from 'expo-router';
 import { ref, onValue } from 'firebase/database';
 import { database } from '../config/firebase';
@@ -18,6 +18,7 @@ interface VehicleData {
 export default function AdminLiveMapScreen() {
     const router = useRouter();
     const [vehicles, setVehicles] = useState<Record<string, VehicleData>>({});
+    const [hasPermissionError, setHasPermissionError] = useState(false);
 
     useEffect(() => {
         const vehiclesRef = ref(database, 'vehicles');
@@ -26,6 +27,9 @@ export default function AdminLiveMapScreen() {
             if (data) {
                 setVehicles(data);
             }
+        }, (err) => {
+            console.warn("Firebase live map read error:", err.message);
+            setHasPermissionError(true);
         });
 
         return () => unsubscribe();
@@ -45,6 +49,14 @@ export default function AdminLiveMapScreen() {
                 </TouchableOpacity>
                 <Text style={styles.headerTitle}>Live Fleet Map</Text>
             </View>
+
+            {hasPermissionError && (
+                <View style={styles.permBanner}>
+                    <Text style={styles.permBannerText}>
+                        ⚠️ Firebase Permission Denied: Update database rules in Firebase Console to view live vehicles.
+                    </Text>
+                </View>
+            )}
 
             <MapView
                 style={styles.map}
@@ -167,5 +179,21 @@ const styles = StyleSheet.create({
         fontSize: 14,
         fontWeight: 'bold',
         color: '#333',
+    },
+    permBanner: {
+        backgroundColor: '#fff3cd',
+        padding: 10,
+        marginHorizontal: 15,
+        marginTop: 10,
+        borderRadius: 8,
+        borderWidth: 1,
+        borderColor: '#ffeeba',
+        zIndex: 20,
+    },
+    permBannerText: {
+        color: '#856404',
+        fontSize: 12,
+        fontWeight: '600',
+        textAlign: 'center',
     },
 });
